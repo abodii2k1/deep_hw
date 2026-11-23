@@ -25,19 +25,15 @@ test set is used during CV, information from it leaks into our choices, and the
 final test error is no longer an unbiased estimate of performance on unseen
 data. The test set should be used only once, at the very end.
 
-3. **True.** In each fold the model is evaluated on a validation fold it was not
-trained on, so the validation error is an estimate of the error on unseen data.
-Averaging the validation performance over the $k$ folds gives a lower-variance
-proxy for the generalization error, which is what we use to compare
-hyperparameter settings. (It is a proxy, not the true value: the final unbiased
-estimate still comes from the held-out test set.)
+3. **False.** The validation score of a single fold is a noisy estimation, because
+it is computed on a small subset. The proxy for generalization error is the error on the
+held-out test set, measured after retraining the selected model on the full training set.
 
-4. **True.** Injecting noise into the labels (for example of a fraction of the
-training samples) lets us check how sensitive the model is to label errors,
-which exist in real data. A robust model's performance should degrade
-gracefully, while a model that fits the noisy labels perfectly is memorizing
-rather than learning the underlying pattern. This is a way to probe robustness
-and over-fitting, not a way to improve accuracy on clean data.
+4. **False.** To check if a model is robust, we change the inputs a little
+(for example, add noise to the images) and see if the model still predicts
+the right answers. Adding noise to the labels does not test this. If some
+labels are wrong, a correct prediction can be counted as a mistake, so the
+score no longer tells us how good the model really is.
 """
 
 part1_q2 = r"""
