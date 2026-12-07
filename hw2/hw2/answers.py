@@ -162,44 +162,21 @@ part2_q3 = r"""
 **Your answer:**
 
 **1. GD vs. SGD.**
+- **Similar:** both use the update $\theta \leftarrow \theta - \eta g$ with the same hyperparameters, and SGD's mini-batch gradient is an unbiased estimate of GD's full gradient, so on average they move in the same direction.
+- **Gradient:** GD uses the exact gradient over all $N$ samples; SGD uses a mini-batch of $B \ll N$, so its gradient is noisy.
+- **Cost:** a GD step needs a pass over the whole dataset (a lot of compute and memory) and gives one update per epoch; SGD gives $N/B$ cheap updates per epoch, so it usually reduces the loss much faster.
+- **Convergence:** GD's loss decreases smoothly; SGD's is noisy and needs a decaying learning rate to converge exactly.
+- **Generalization:** SGD's noise helps it escape saddle points and sharp minima, which often leads to better generalization.
 
-Similarities:
-- Both are first-order methods with the same update rule $\mathbf{theta\leftarrow\mathbf{theta-\eta\mathbf{g}$ and the same hyperparameters (learning rate, regularization, optional momentum).
-- The mini-batch gradient used by SGD is an **unbiased** estimate of the full gradient used by GD: $\mathbb{E}[\mathbf{g_{SGD}] = \nabla L(\mathbf{theta)$. So on average both move in the same direction.
+**2. Momentum with GD.** Yes. GD has no noise to average out, but momentum still helps in narrow valleys (ill-conditioned problems): plain GD zig-zags across the valley, while momentum accumulates the consistent direction along it and cancels the oscillations, so it needs fewer of GD's expensive steps.
 
-Differences:
-- **Gradient:** GD uses the exact gradient over the whole training set. SGD uses one sample or a mini-batch, so its gradient is noisy, with variance that shrinks as the batch grows.
-- **Cost per step and memory:** a GD step needs a forward and backward pass over all $N$ samples, which needs a lot of compute and memory. An SGD step costs only $B\ll N$ samples.
-- **Updates per epoch:** GD makes one update per epoch, SGD makes $N/B$. SGD usually reduces the loss much faster in wall-clock time, especially when the data is redundant.
-- **Convergence:** GD is deterministic and its loss decreases smoothly. With a suitable fixed learning rate it converges to a stationary point. SGD's loss is noisy; to converge exactly it needs a decaying learning rate, otherwise it oscillates around the minimum.
-- **Exploration and generalization:** the noise in SGD helps it escape saddle points and sharp minima. It tends to find flatter minima, which often generalize better. GD can get stuck in these places.
-- **Online data:** SGD can work with streaming data or datasets that do not fit in memory, while GD needs the whole dataset for each step.
+**3.1** Yes, if the batch losses are weighted. With disjoint batches $B_1, \dots, B_K$ and $L_{B_k}$ the mean loss of batch $k$:
+$$L(\theta) = \frac{1}{N}\sum_{i=1}^{N} \ell_i(\theta) = \sum_{k=1}^{K} \frac{|B_k|}{N} L_{B_k}(\theta) \quad\Rightarrow\quad \nabla L = \sum_{k=1}^{K} \frac{|B_k|}{N} \nabla L_{B_k}$$
+because the gradient is linear, and $\theta$ does not change between the forward passes. Summing the batch means without the weights gives the same direction scaled by $K$ (for equal batches), i.e. GD with a $K$ times larger learning rate. (Exact only without batch-norm or dropout.)
 
-**2. Momentum with GD.**
-Yes, momentum is useful with GD too. Its main benefit is not averaging out noise, which GD does not have. It helps with **ill-conditioning**: in a narrow valley the gradient points mostly across the valley, so plain GD zig-zags and makes slow progress along it.
-Momentum accumulates the consistent component of the gradient (along the valley) and cancels the oscillating component (across it), which speeds up convergence a lot. This is the classic heavy-ball / Nesterov acceleration, which was analyzed for full-batch GD in the first place.
-Since each GD step is expensive, reducing the number of steps is especially valuable. The cost is one extra buffer the size of the parameters.
+**3.2** To run `backward()` on the summed loss, autograd keeps the computation graph of every batch, including all its saved activations, until the end. This memory grows with each batch until it is about as large as one forward pass over the whole dataset, which is what did not fit in memory.
 
-**3.1 Is the gradient equivalent to GD?**
-Yes, as long as the losses are weighted correctly. Split the $N$ samples into disjoint batches $B_1,\dots,B_K$. The GD loss is
-$$
-L(\mathbf{theta)=\frac1N\sum_{i=1}^N \ell_i(\mathbf{theta)=\sum_{k=1}^K \frac{1}{N}\sum_{i\in B_k}\ell_i(\mathbf{theta) = \sum_{k=1}^K \frac{|B_k|}{N} L_{B_k}(\mathbf{theta),
-$$
-where $L_{B_k}$ is the mean loss of batch $k$. The gradient is linear, so
-$$
-\nabla L = \sum_{k=1}^K \frac{|B_k|}{N}\nabla L_{B_k},
-$$
-which is exactly what one backward pass on the weighted sum of the batch losses computes. If we just add the batch **means** without the weights $|B_k|/N$, we get the same direction scaled by $K$ (for equal batch sizes), which is the same as GD with a $K$ times larger learning rate.
-The parameters do not change between the forward passes, so every batch is evaluated at the same $\mathbf{theta$, as in GD. (This assumes the model has no batch-dependent layers such as batch-norm and no randomness such as dropout; otherwise the result is not exactly the same as one pass over the full batch.)
-
-**3.2 Why the out-of-memory error?**
-To call `backward()` on the summed loss, autograd must keep the **computation graph of every batch**, including all the intermediate activations saved for the backward pass, until the single backward pass at the end.
-These activations, not the input batch, take most of the memory, and they grow linearly with the number of batches processed. After enough batches the stored activations are about as large as for a forward pass over the whole dataset, which is exactly what did not fit in memory.
-
-**3.3 How to fix it.**
-Use **gradient accumulation**: call `backward()` after **each** batch on its weighted loss $\frac{|B_k|}{N}L_{B_k}$, without calling `optimizer.step()` and without zeroing the gradients in between. PyTorch adds the gradients into `.grad`, and each batch's graph is freed right after its backward pass, so only one batch's activations are in memory at a time.
-After the last batch, `.grad` holds exactly the full GD gradient from 3.1. Then call `optimizer.step()` once and `optimizer.zero_grad()`.
-(If the losses are kept for logging, store `loss.item()` or a detached tensor, not the loss tensor itself, otherwise the graphs stay alive.)
+**3.3** Gradient accumulation: call `backward()` on each batch's weighted loss $\frac{|B_k|}{N} L_{B_k}$ right after its forward pass, without zeroing the gradients. PyTorch adds them up in `.grad` and frees each batch's graph immediately. After the last batch, call `optimizer.step()` once, then `optimizer.zero_grad()`.
 """
 
 

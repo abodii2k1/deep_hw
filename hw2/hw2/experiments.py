@@ -11,7 +11,7 @@ from torchvision.datasets import CIFAR10
 
 from cs236781.train_results import FitResult
 
-from .cnn import CNN, ResNet
+from .cnn import CNN, ResNet, YourCNN
 from .mlp import MLP
 from .training import ClassifierTrainer
 from .classifier import ArgMaxClassifier, BinaryClassifier, select_roc_thresh
@@ -22,6 +22,7 @@ MODEL_TYPES = {
     ###
     "cnn": CNN,
     "resnet": ResNet,
+    "ycn": YourCNN,
 }
 
 
@@ -141,7 +142,35 @@ def cnn_experiment(
     #   for you automatically.
     fit_res = None
     # ====== YOUR CODE: ======
-    raise NotImplementedError()
+    dl_train = DataLoader(ds_train, bs_train, shuffle=True, num_workers=2)
+    dl_test = DataLoader(ds_test, bs_test, shuffle=False, num_workers=2)
+
+    x0, _ = ds_train[0]
+    channels = [k for k in filters_per_layer for _ in range(layers_per_block)]
+    model = ArgMaxClassifier(
+        model=model_cls(
+            in_size=x0.shape,
+            out_classes=10,
+            channels=channels,
+            pool_every=pool_every,
+            hidden_dims=hidden_dims,
+            conv_params=dict(kernel_size=3, padding=1),
+            pooling_params=dict(kernel_size=2),
+            **kw,
+        )
+    )
+    loss_fn = torch.nn.CrossEntropyLoss()
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=reg)
+    trainer = ClassifierTrainer(model, loss_fn, optimizer, device)
+
+    fit_res = trainer.fit(
+        dl_train,
+        dl_test,
+        num_epochs=epochs,
+        checkpoints=checkpoints,
+        early_stopping=early_stopping,
+        max_batches=batches,
+    )
     # ========================
 
     save_experiment(run_name, out_dir, cfg, fit_res)

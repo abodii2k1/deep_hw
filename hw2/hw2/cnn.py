@@ -346,3 +346,40 @@ class ResNet(CNN):
         seq = nn.Sequential(*layers)
         return seq
 
+
+
+class YourCNN(ResNet):
+    """
+    Residual network with BatchNorm and Dropout inside each residual block, and
+    global average pooling before the classifier (so the MLP input size does not
+    depend on depth / spatial size).
+    """
+
+    def __init__(
+        self,
+        in_size,
+        out_classes,
+        channels,
+        pool_every,
+        hidden_dims,
+        batchnorm=True,
+        dropout=0.1,
+        pooling_params=dict(kernel_size=2),
+        **kwargs,
+    ):
+        super().__init__(
+            in_size,
+            out_classes,
+            channels,
+            pool_every,
+            hidden_dims,
+            batchnorm=batchnorm,
+            dropout=dropout,
+            pooling_params=pooling_params,
+            **kwargs,
+        )
+
+    def _make_feature_extractor(self):
+        seq = super()._make_feature_extractor()
+        seq.append(nn.AdaptiveAvgPool2d(1))
+        return seq
