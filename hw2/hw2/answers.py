@@ -217,7 +217,10 @@ def part3_arch_hp():
     out_activation = "none"  # activation function to apply at the output layer
     # TODO: Tweak the MLP architecture hyperparameters.
     # ====== YOUR CODE: ======
-    raise NotImplementedError()
+    n_layers = 3
+    hidden_dims = 32
+    activation = "relu"
+    out_activation = "none"
     # ========================
     return dict(
         n_layers=n_layers,
@@ -239,7 +242,10 @@ def part3_optim_hp():
     #    What you returns needs to be a callable, so either an instance of one of the
     #    Loss classes in torch.nn or one of the loss functions from torch.nn.functional.
     # ====== YOUR CODE: ======
-    raise NotImplementedError()
+    loss_fn = torch.nn.CrossEntropyLoss()
+    lr = 0.01
+    weight_decay = 1e-4
+    momentum = 0.9
     # ========================
     return dict(lr=lr, weight_decay=weight_decay, momentum=momentum, loss_fn=loss_fn)
 
@@ -247,39 +253,38 @@ def part3_optim_hp():
 part3_q1 = r"""
 **Your answer:**
 
+**1.**
+1. **Optimization error:** the optimizer did not find the best model in the class on the training data ($L_S(\hat h) - \min_{h\in\mathcal H} L_S(h)$), e.g. too few epochs or a bad learning rate.
+2. **Generalization error:** the gap between the training data and unseen data ($L_\mathcal{D}(\hat h) - L_S(\hat h)$), caused by overfitting or by a training set that does not represent the test distribution.
+3. **Approximation error:** even the best model in the class is worse than the best possible predictor, because the class (architecture) is too limited.
 
-Write your answer using **markdown** and $\LaTeX$:
-```python
-# A code block
-a = 2
-```
-An equation: $e^{i\pi} -1 = 0$
+**2.**
+- **Optimization: low.** Training loss is flat at $\approx 0.15$ and training accuracy at $\approx 94\%$ after a few epochs. The rest is noise where the moons overlap.
+- **Generalization: high.** Validation accuracy is 5–10 points below training ($85.9\%$ vs. $93.7\%$) and the validation loss jumps around. Looking at the data plots, the validation moons are tilted differently from most of the training moons, because the data was split without shuffling. The model learned a boundary that fits the training data well, but on the validation set many class-1 points fall just on the wrong side of it, and each small shift of the boundary between epochs changes the validation results a lot. This is the error we would try to reduce (better-mixed data, regularization, threshold selection).
+- **Approximation: low.** The decision boundary follows the shape of the moons, the remaining errors are in the overlap region.
 
 """
 
 part3_q2 = r"""
 **Your answer:**
 
+**Low FPR at the cost of higher FNR: spam filter** (positive = spam). A false positive hides a real email, which is costly, a false negative is just one spam in the inbox.
 
-Write your answer using **markdown** and $\LaTeX$:
-```python
-# A code block
-a = 2
-```
-An equation: $e^{i\pi} -1 = 0$
+**Low FNR at the cost of higher FPR: screening for a dangerous, treatable disease** (positive = sick). A false negative leaves a sick patient untreated; a false positive only leads to an extra, more accurate test.
+
+We move along this trade-off with the threshold: raising it lowers FPR and raises FNR.
 
 """
 
 part3_q3 = r"""
 **Your answer:**
 
+Test accuracies were all between $88.8\%$ and $90.2\%$. The problem is 2-D and simple, so accuracy is limited by noise and the train/test shift, not by model size. (We used tanh: with ReLU, width-2 models with depth 2 or 4 got stuck at $50\%$ because their units died.)
 
-Write your answer using **markdown** and $\LaTeX$:
-```python
-# A code block
-a = 2
-```
-An equation: $e^{i\pi} -1 = 0$
+1. **Fixed depth, varying width:** width 2 gives a coarse boundary made of a few straight segments with sharp corners (depth 1 slightly underfits: $90.5\%$ train accuracy). Width 8 and 32 give a smooth S-curve between the moons. Test accuracy barely changes, except at depth 4, where width 2 is a bottleneck that is harder to train ($88.8 \to 89.8 \to 90.1$).
+2. **Fixed width, varying depth:** more layers give a more curved boundary that hugs the moon tips. At width 2, training accuracy rises ($90.5 \to 93.2$) but test accuracy falls slightly ($90.2 \to 88.8$): the deeper model fits the training distribution more tightly. Depth-4 models had the lowest validation accuracy at threshold 0.5 and the most extreme thresholds ($0.05$–$0.24$), so they were the least well calibrated.
+3. **`depth=1, width=32` vs. `depth=4, width=8`** (162 vs. 258 parameters by our count, so similar but not equal): test accuracy is almost the same ($90.2$ vs. $89.8$), and both learned a similar S-curve. The deep model reached only $85.4\%$ validation accuracy at 0.5 and needed a threshold of $0.05$; the shallow one reached $91.7\%$ with $0.36$. Depth adds expressiveness this problem does not need and makes the model harder to train and calibrate, so the shallow, wide model is the better use of parameters here.
+4. **Threshold selection:** yes, it helped in 7 of the 9 models (average test accuracy went from $88.5\%$ to $89.8\%$, and up to $+4$ points for the deepest models). The threshold is how sure the model must be before it says "1". Because the test data looks a bit different from the training data, at threshold 0.5 the models were too hesitant to say "1": they missed many real class-1 points and made few false alarms. The validation data looks more like the test data, so choosing the threshold on it lowered the threshold (all chosen values were below 0.5). The models then said "1" more easily, fixing many more misses than the false alarms they added. It does not always help, because the ROC method balances misses and false alarms rather than maximizing accuracy. One model (depth 1, width 2) was already balanced at 0.5, so moving the threshold slightly lowered its accuracy ($91.0\% \to 90.2\%$).
 
 """
 
@@ -299,7 +304,10 @@ def part4_optim_hp():
     #    What you returns needs to be a callable, so either an instance of one of the
     #    Loss classes in torch.nn or one of the loss functions from torch.nn.functional.
     # ====== YOUR CODE: ======
-    raise NotImplementedError()
+    loss_fn = torch.nn.CrossEntropyLoss()  # CNN outputs raw class scores
+    lr = 0.005
+    weight_decay = 0.0 
+    momentum = 0.9
     # ========================
     return dict(lr=lr, weight_decay=weight_decay, momentum=momentum, loss_fn=loss_fn)
 
@@ -310,33 +318,21 @@ part4_q1 = r"""
 The regular block applies two $3\times3$ convolutions $256\rightarrow256$. The bottleneck block applies $1\times1$ $256\rightarrow64$, then $3\times3$ $64\rightarrow64$, then $1\times1$ $64\rightarrow256$.
 A conv layer with kernel $k\times k$, $C_{in}$ input and $C_{out}$ output channels has $k^2 C_{in} C_{out}$ weights plus $C_{out}$ biases.
 
-**1. Number of parameters.**
+**1. Number of parameters.** A conv layer with $C_{in}$ input channels, $C_{out}$ output channels and a $k\times k$ kernel has $k^2 C_{in} C_{out} + C_{out}$ parameters (weights + biases).
 
-Regular block:
-$$
-2\cdot\left(3\cdot3\cdot256\cdot256 + 256\right) = 2\cdot(589{,}824+256) = 1{,}180{,}160.
-$$
+- **Regular block** (two $3\times3$ convs, $256\to256\to256$):
+  $2\cdot(3^2\cdot256\cdot256 + 256) = 2\cdot590{,}080 = \mathbf{1{,}180{,}160}$
+- **Bottleneck block** ($1\times1$: $256\to64$, $3\times3$: $64\to64$, $1\times1$: $64\to256$):
+  $(1^2\cdot256\cdot64+64) + (3^2\cdot64\cdot64+64) + (1^2\cdot64\cdot256+256) = 16{,}448 + 36{,}928 + 16{,}640 = \mathbf{70{,}016}$
 
-Bottleneck block:
-$$
-\begin{align}
-1\times1,\ 256\rightarrow64&: \ 1\cdot1\cdot256\cdot64+64 = 16{,}448\\
-3\times3,\ 64\rightarrow64&: \ 3\cdot3\cdot64\cdot64+64 = 36{,}928\\
-1\times1,\ 64\rightarrow256&: \ 1\cdot1\cdot64\cdot256+256 = 16{,}640\\
-\text{total}&: \ 70{,}016
-\end{align}
-$$
+The bottleneck block has about $17\times$ fewer parameters.
 
-So the bottleneck block has about **17 times fewer** parameters (the shortcut is the identity in both cases and has no parameters).
-
-**2. Floating point operations.**
-For a convolution with stride 1 and "same" padding, each weight is used once per output pixel. So the number of multiply-adds is about (number of weights) $\times\ H\times W$.
-For an $H\times W$ feature map the regular block needs about $1.18\cdot10^6\cdot HW$ multiply-adds and the bottleneck about $7\cdot10^4\cdot HW$. That is, the bottleneck needs about **17 times fewer** FLOPs, the same ratio as for the parameters.
-Most of the saving comes from running the expensive $3\times3$ convolution on 64 channels instead of 256. The residual addition costs only $256\cdot HW$ additions in both blocks, which is negligible.
+**2. Number of FLOPs.** For each output pixel, a conv does about one multiply-add per weight, so the cost of a layer is roughly $2\cdot(\text{weights})\cdot H\cdot W$. All convs here keep $H\times W$ the same, so the FLOPs scale with the parameter counts: the bottleneck block needs roughly $17\times$ fewer operations. The saving comes from running the expensive $3\times3$ conv on 64 channels instead of 256, while the $1\times1$ convs are cheap.
 
 **3. Ability to combine the input.**
-1. **Spatially (within feature maps):** the regular block has two $3\times3$ convolutions, so each output pixel sees a $5\times5$ neighborhood of the input. The bottleneck block has only one $3\times3$ convolution ($1\times1$ convolutions do not mix pixels), so its receptive field is only $3\times3$. The regular block combines spatial information more.
-2. **Across feature maps:** both blocks mix all channels in every convolution. The bottleneck does it very cheaply with the $1\times1$ convolutions, which are fully-connected layers across channels at every pixel. However, it first projects the 256 channels down to 64. All the spatial processing happens in this compressed 64-dimensional space, so the block's channel mixing is limited to a low-rank (at most rank 64) transform plus the identity shortcut. The regular block can learn an arbitrary full-rank $256\rightarrow256$ mixing in both convolutions, at a much higher cost.
+1. **Spatially (within feature maps):** the regular block has two $3\times3$ convs, so each output pixel depends on a $5\times5$ neighbourhood of the input. The bottleneck block has only one $3\times3$ conv (the $1\times1$ convs see a single pixel), so its receptive field is only $3\times3$. The regular block combines the input spatially more.
+2. **Across feature maps:** every conv combines all of its input channels, so both blocks mix across feature maps. The regular block does it at full width (256 channels) in both layers. The bottleneck block has the $1\times1$ convs dedicated to mixing channels, but it first compresses 256 channels into 64, so the $3\times3$ conv works on a reduced summary of the input. The regular block therefore combines more information across feature maps, at a much higher cost.
+
 """
 
 
@@ -350,29 +346,17 @@ $$
 \frac{\partial L}{\partial \mathbf{x}_1} = \mathbf{M}^\top\frac{\partial L}{\partial \mathbf{y}_1}.
 $$
 
-**2.** $\mathbf{y}_2 = \mathbf{x}_2 + \mathbf{M}\mathbf{x}_2 = (\mathbf{I}+\mathbf{M})\mathbf{x}_2$ (here $m=n$ so the sum is defined), so $\frac{\partial y_{2,i}}{\partial x_{2,j}} = \delta_{i,j} + M_{i,j}$ and
-$$
-\frac{\partial L}{\partial \mathbf{x}_2} = (\mathbf{I}+\mathbf{M})^\top\frac{\partial L}{\partial \mathbf{y}_2} = \frac{\partial L}{\partial \mathbf{y}_2} + \mathbf{M}^\top\frac{\partial L}{\partial \mathbf{y}_2}.
-$$
+**1.** $y_1 = M x_1$, so $\frac{\partial y_1}{\partial x_1} = M$ and by the chain rule:
+$$\frac{\partial L}{\partial x_1} = M^\top \frac{\partial L}{\partial y_1}$$
 
-**3.** Consider $k$ such layers in a row, each with its own matrix $\mathbf{M}_l$, and write $\mathbf{g}=\frac{\partial L}{\partial \mathbf{y}}$ for the gradient at the output.
+**2.** $y_2 = x_2 + M x_2 = (I + M)x_2$ (here $M$ must be square, $m=n$, for the sum to be defined), so $\frac{\partial y_2}{\partial x_2} = I + M$ and:
+$$\frac{\partial L}{\partial x_2} = (I + M)^\top \frac{\partial L}{\partial y_2} = \frac{\partial L}{\partial y_2} + M^\top \frac{\partial L}{\partial y_2}$$
 
-Without skip connections, applying 1. $k$ times gives
-$$
-\frac{\partial L}{\partial \mathbf{x}} = \mathbf{M_1}^\top\mathbf{M_2}^\top\cdots\mathbf{M_k}^\top\,\mathbf{g},
-\qquad
-\left\lVert \frac{\partial L}{\partial \mathbf{x}}\right\rVert \le \prod_{l=1}^k\left\lVert \mathbf{M}_l\right\rVert\,\left\lVert \mathbf{g}\right\rVert.
-$$
-With small entries (e.g. Xavier initialization) the norm of each $\mathbf{M}_l$ is typically below 1. The product of $k$ such factors then shrinks **exponentially** with depth, so the early layers receive almost no gradient: the gradient vanishes.
+**3.** Stack $k$ such layers and backpropagate from the output $y$ to the input $x$:
 
-With skip connections, applying 2. $k$ times gives
-$$
-\frac{\partial L}{\partial \mathbf{x}} = (\mathbf{I}+\mathbf{M_1}^\top)\cdots(\mathbf{I}+\mathbf{M_k}^\top)\,\mathbf{g}
-= \mathbf{g} + \sum_{l}\mathbf{M_l}^\top\mathbf{g} + \sum_{l<l'}\mathbf{M_l}^\top\mathbf{M_{l'}}^\top\mathbf{g} + \dots + \mathbf{M_1}^\top\cdots\mathbf{M_k}^\top\mathbf{g}.
-$$
-Expanding the product always gives the **identity term $\mathbf{g}$ itself**, plus terms that pass through only some of the layers.
-The identity path carries the output gradient back to any earlier layer unchanged, no matter how deep the network is, so the small entries of $\mathbf{M}$ cannot make it vanish. Only the term that goes through all $k$ layers is the vanishing product from the non-residual case, and it is just one of $2^k$ terms.
-In other words, each residual layer has Jacobian $\mathbf{I}+\mathbf{M}$, whose singular values are close to 1 when $\mathbf{M}$ is small. Multiplying many of them neither shrinks nor explodes the gradient, which is why very deep residual networks can be trained.
+- **Without skips:** $\frac{\partial L}{\partial x} = M_1^\top M_2^\top \cdots M_k^\top \frac{\partial L}{\partial y}$. Each multiplication by a matrix with small entries typically shrinks the gradient, so after $k$ layers it shrinks roughly exponentially in $k$. The gradient reaching the first layers is close to zero, so those layers barely learn: the gradient vanishes.
+- **With skips:** $\frac{\partial L}{\partial x} = (I+M_1)^\top \cdots (I+M_k)^\top \frac{\partial L}{\partial y}$. Expanding the product gives $\frac{\partial L}{\partial y}$ itself, plus terms with one $M_i^\top$, plus terms with two, and so on. The first term is the gradient passed back unchanged through the identity (skip) paths, so even if every $M_i$ is tiny, the gradient at the input stays about as large as at the output. Each layer therefore receives a useful gradient no matter how deep the network is, and the small $M$ terms only add corrections to it.
+
 """
 
 # ==============

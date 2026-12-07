@@ -55,7 +55,20 @@ class MLP(nn.Module):
         #  - Either instantiate the activations based on their name or use the provided
         #    instances.
         # ====== YOUR CODE: ======
-        raise NotImplementedError()
+        super().__init__()
+
+        layers = []
+        prev_dim = in_dim
+        for dim, nonlin in zip(dims, nonlins):
+            layers.append(nn.Linear(prev_dim, dim, bias=True))
+            if isinstance(nonlin, nn.Module):
+                layers.append(nonlin)
+            else:
+                act_cls = ACTIVATIONS[nonlin]
+                layers.append(act_cls(**ACTIVATION_DEFAULT_KWARGS[nonlin]))
+            prev_dim = dim
+
+        self.layers = nn.Sequential(*layers)
         # ========================
 
     def forward(self, x: Tensor) -> Tensor:
@@ -66,5 +79,8 @@ class MLP(nn.Module):
         # TODO: Implement the model's forward pass. Make sure the input and output
         #  shapes are as expected.
         # ====== YOUR CODE: ======
-        raise NotImplementedError()
+        assert x.dim() == 2 and x.shape[1] == self.in_dim, (
+            f"Expected input of shape (N, {self.in_dim}), got {tuple(x.shape)}"
+        )
+        return self.layers(x)
         # ========================

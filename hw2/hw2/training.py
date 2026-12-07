@@ -83,7 +83,14 @@ class Trainer(abc.ABC):
             #  - Use the train/test_epoch methods.
             #  - Save losses and accuracies in the lists above.
             # ====== YOUR CODE: ======
-            raise NotImplementedError()
+            train_result = self.train_epoch(dl_train, verbose=verbose, **kw)
+            test_result = self.test_epoch(dl_test, verbose=verbose, **kw)
+            actual_num_epochs += 1
+
+            train_loss.append(sum(train_result.losses) / len(train_result.losses))
+            train_acc.append(train_result.accuracy)
+            test_loss.append(sum(test_result.losses) / len(test_result.losses))
+            test_acc.append(test_result.accuracy)
             # ========================
 
             # TODO:
@@ -94,11 +101,20 @@ class Trainer(abc.ABC):
             #    the checkpoints argument.
             if best_acc is None or test_result.accuracy > best_acc:
                 # ====== YOUR CODE: ======
-                raise NotImplementedError()
+                best_acc = test_result.accuracy
+                epochs_without_improvement = 0
+                if checkpoints is not None:
+                    self.save_checkpoint(f"{checkpoints}.pt")
                 # ========================
             else:
                 # ====== YOUR CODE: ======
-                raise NotImplementedError()
+                epochs_without_improvement += 1
+                if early_stopping is not None and epochs_without_improvement >= early_stopping:
+                    self._print(
+                        f"*** Early stopping: no improvement for {early_stopping} epochs",
+                        verbose=True,
+                    )
+                    break
                 # ========================
 
         return FitResult(actual_num_epochs, train_loss, train_acc, test_loss, test_acc)
@@ -257,7 +273,15 @@ class ClassifierTrainer(Trainer):
         #  - Update parameters
         #  - Classify and calculate number of correct predictions
         # ====== YOUR CODE: ======
-        raise NotImplementedError()
+        self.optimizer.zero_grad()
+        z = self.model(X)
+        loss = self.loss_fn(z, y)
+        loss.backward()
+        self.optimizer.step()
+
+        y_pred = self.model.classify_scores(z.detach())
+        batch_loss = loss.item()
+        num_correct = int((y_pred == y).sum().item())
         # ========================
 
         return BatchResult(batch_loss, num_correct)
@@ -277,7 +301,10 @@ class ClassifierTrainer(Trainer):
             #  - Forward pass
             #  - Calculate number of correct predictions
             # ====== YOUR CODE: ======
-            raise NotImplementedError()
+            z = self.model(X)
+            batch_loss = self.loss_fn(z, y).item()
+            y_pred = self.model.classify_scores(z)
+            num_correct = int((y_pred == y).sum().item())
             # ========================
 
         return BatchResult(batch_loss, num_correct)

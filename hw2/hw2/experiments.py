@@ -45,7 +45,41 @@ def mlp_experiment(
     #  Note: use print_every=0, verbose=False, plot=False where relevant to prevent
     #  output from this function.
     # ====== YOUR CODE: ======
-    raise NotImplementedError()
+    activation = "tanh"
+    optimizer_name = "adam"
+    lr = 1e-2
+    momentum = 0.9
+    weight_decay = 0.0
+
+    model = BinaryClassifier(
+        model=MLP(
+            in_dim=2,
+            dims=[*[width] * depth, 2],
+            nonlins=[*[activation] * depth, "none"],
+        ),
+        threshold=0.5,
+    )
+
+    loss_fn = torch.nn.CrossEntropyLoss()
+    if optimizer_name == "adam":
+        optimizer = torch.optim.Adam(
+            model.parameters(), lr=lr, weight_decay=weight_decay
+        )
+    elif optimizer_name == "sgd":
+        optimizer = torch.optim.SGD(
+            model.parameters(), lr=lr, momentum=momentum, weight_decay=weight_decay
+        )
+    else:
+        raise ValueError(f"Unknown optimizer: {optimizer_name}")
+
+    trainer = ClassifierTrainer(model, loss_fn, optimizer)
+    fit_result = trainer.fit(dl_train, dl_valid, num_epochs=n_epochs, print_every=0)
+    valid_acc = fit_result.test_acc[-1]
+
+    x_valid, y_valid = dl_valid.dataset.tensors
+    thresh = select_roc_thresh(model, x_valid, y_valid, plot=False)
+    model.threshold = thresh
+    test_acc = trainer.test_epoch(dl_test, verbose=False).accuracy
     # ========================
     return model, thresh, valid_acc, test_acc
 
