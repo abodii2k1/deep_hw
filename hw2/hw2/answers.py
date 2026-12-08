@@ -394,5 +394,18 @@ An equation: $e^{i\pi} -1 = 0$
 
 """
 
+part5_q5 = r"""
+**Your answer:**
+
+
+Write your answer using **markdown** and $\LaTeX$:
+```python
+# A code block
+a = 2
+```
+An equation: $e^{i\pi} -1 = 0$
+
+"""
+
 
 # ==============

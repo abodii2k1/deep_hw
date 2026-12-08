@@ -381,5 +381,4 @@ class YourCNN(ResNet):
 
     def _make_feature_extractor(self):
         seq = super()._make_feature_extractor()
-        seq.append(nn.AdaptiveAvgPool2d(1))
-        return seq
+        return nn.Sequential(*seq, nn.AdaptiveAvgPool2d(1))
