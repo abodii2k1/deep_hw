@@ -41,7 +41,7 @@ a $(64\times512)\cdot(512\times1024)$ product. No Jacobian is ever built.
 $(64, 512, 512, 1024)$, i.e. $N\times D_{out}\times D_{out}\times D_{in}$.
 As a block matrix indexed by the output element $(n,j)$, each block is $\frac{\partial Y_{n,j}}{\partial \mathbf{W}}$ and has the shape of $\mathbf{W}$, $(512\times 1024)$.
 Each such block is very sparse: $\frac{\partial Y_{n,j}}{\partial W_{p,k}} = \mathbb{1}[p=j]\,X_{n,k}$, so only row $j$ is non-zero and it equals $\mathbf{x}_n$.
-This again lets us compute $\delta\mathbf{W}=\mathbf{\delta\mathbf{Y}}^\top\mathbf{X}$ directly.
+This again lets us compute $\delta\mathbf{W}=\delta\mathbf{Y}^\top\mathbf{X}$ directly.
 """
 
 part1_q2 = r"""
@@ -51,9 +51,9 @@ Yes, second-order information can help, although it is rarely used directly for 
 
 Gradient descent uses a first-order (linear) model of the loss, so it does not know how fast the gradient changes.
 The Hessian $\mathbf{H}=\nabla^2 L$ describes the curvature. Using the second-order Taylor expansion
-$L(\mathbf{theta+\Delta)\approx L(\mathbf{theta)+\mathbf{g}^\top\Delta+\tfrac12\Delta^\top\mathbf{H}\Delta$ and minimizing over $\Delta$ gives **Newton's method**:
+$L(\boldsymbol{\theta}+\Delta)\approx L(\boldsymbol{\theta})+\mathbf{g}^\top\Delta+\tfrac12\Delta^\top\mathbf{H}\Delta$ and minimizing over $\Delta$ gives **Newton's method**:
 $$
-\mathbf{theta \leftarrow \mathbf{theta - \mathbf{H}^{-1}\,\nabla L(\mathbf{theta).
+\boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \mathbf{H}^{-1}\,\nabla L(\boldsymbol{\theta}).
 $$
 
 Scenarios where it helps:
@@ -293,7 +293,6 @@ part4_q1 = r"""
 **Your answer:**
 
 The regular block applies two $3\times3$ convolutions $256\rightarrow256$. The bottleneck block applies $1\times1$ $256\rightarrow64$, then $3\times3$ $64\rightarrow64$, then $1\times1$ $64\rightarrow256$.
-A conv layer with kernel $k\times k$, $C_{in}$ input and $C_{out}$ output channels has $k^2 C_{in} C_{out}$ weights plus $C_{out}$ biases.
 
 **1. Number of parameters.** A conv layer with $C_{in}$ input channels, $C_{out}$ output channels and a $k\times k$ kernel has $k^2 C_{in} C_{out} + C_{out}$ parameters (weights + biases).
 
@@ -322,9 +321,6 @@ $$
 \quad\Longrightarrow\quad
 \frac{\partial L}{\partial \mathbf{x}_1} = \mathbf{M}^\top\frac{\partial L}{\partial \mathbf{y}_1}.
 $$
-
-**1.** $y_1 = M x_1$, so $\frac{\partial y_1}{\partial x_1} = M$ and by the chain rule:
-$$\frac{\partial L}{\partial x_1} = M^\top \frac{\partial L}{\partial y_1}$$
 
 **2.** $y_2 = x_2 + M x_2 = (I + M)x_2$ (here $M$ must be square, $m=n$, for the sum to be defined), so $\frac{\partial y_2}{\partial x_2} = I + M$ and:
 $$\frac{\partial L}{\partial x_2} = (I + M)^\top \frac{\partial L}{\partial y_2} = \frac{\partial L}{\partial y_2} + M^\top \frac{\partial L}{\partial y_2}$$
